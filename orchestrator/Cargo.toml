@@ -1,0 +1,20 @@
+[package]
+name = "orchestrator"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "embed-orchestrator"
+path = "src/main.rs"
+
+[dependencies]
+axum.workspace = true
+tokio.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+tokenizers = "0.21"

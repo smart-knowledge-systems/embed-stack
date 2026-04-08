@@ -1,0 +1,15 @@
+[package]
+name = "llama-embed-server"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+llama-cpp-2 = { git = "https://github.com/utilityai/llama-cpp-rs.git", rev = "881fe4d77674630f91e96f7c78058e5ae5cf1bf7" }
+axum.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+anyhow.workspace = true
+hf-hub = "0.5"
