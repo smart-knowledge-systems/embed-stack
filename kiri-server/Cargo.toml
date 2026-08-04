@@ -1,0 +1,23 @@
+[package]
+name = "kiri-server"
+version = "0.1.0"
+edition = "2021"
+description = "HTTP/WS tokenize service over the kiri-yaiba Japanese morphological analyzer"
+
+[dependencies]
+# Path dependency on the sibling kiri checkout. crates.io still carries only
+# 0.1.0 while the local repo is 0.2.0, and this is written against 0.2's API
+# (Morpheme.part_of_speech as [String; 6], Tokenizer::builder). Switch to a
+# version requirement once 0.2 is published.
+kiri-yaiba = { path = "../../kiri/packages/kiri-yaiba" }
+
+axum = { workspace = true, features = ["ws"] }
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+anyhow.workspace = true
+
+futures-util = "0.3"
+rayon = "1"

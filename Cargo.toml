@@ -1,5 +1,5 @@
 [workspace]
-members = ["orchestrator", "llama-embed-server"]
+members = ["orchestrator", "llama-embed-server", "kiri-server"]
 resolver = "2"
 
 [workspace.dependencies]
