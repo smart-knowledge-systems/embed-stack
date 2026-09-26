@@ -44,7 +44,7 @@ export RUST_MODEL_PATH=/path/to/Qwen3-Embedding-0.6B-f16.gguf
 Then:
 
 ```bash
-curl -s -X POST http://localhost:8080/embed \
+curl -s -X POST http://localhost:9080/embed \
   -H 'Content-Type: application/json' \
   -d '{"texts":["hello world"],"input_type":"document"}'
 ```
@@ -82,8 +82,16 @@ long-doc requests and is killed on completion.
 ## Layout
 
 ```
-orchestrator/          Rust — public :8080
+orchestrator/          Rust — local :9080
 llama-embed-server/    Rust — ephemeral backend
 mlx-embed-server/      Swift — warm backend
 scripts/               build + run helpers
 ```
+
+## Public access
+
+For exposing this stack to the public internet behind an API key via
+Cloudflare Tunnel, see the separate **embed-gateway** repo
+(`~/code/sks/embed-gateway`). It runs a Bun proxy + `cloudflared` sidecar
+in Docker and forwards authenticated `/embed` calls to this orchestrator
+on `host.docker.internal:9080`.

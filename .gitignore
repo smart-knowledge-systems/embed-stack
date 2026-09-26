@@ -9,3 +9,5 @@ models/
 *.swp
 .idea/
 .vscode/
+.env
+.env.local

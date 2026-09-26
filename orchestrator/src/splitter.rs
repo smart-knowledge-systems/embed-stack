@@ -1,6 +1,6 @@
 use crate::backend_rust::RustBackend;
 use crate::backend_swift::SwiftBackend;
-use crate::config::Config;
+use crate::config::{Config, DEFAULT_SIZE};
 use crate::dto::{EmbedRequest, EmbedResponse};
 use crate::errors::OrchestratorError;
 use crate::tokenizer::{round_up, TokenCounter};
@@ -38,10 +38,14 @@ pub async fn dispatch(
     if req.texts.is_empty() {
         return Err(OrchestratorError::EmptyTexts);
     }
-    if let Some(s) = req.size.as_deref() {
-        if s != "0.6B" {
-            return Err(OrchestratorError::UnsupportedSize);
-        }
+
+    // Resolve and validate the requested model size.
+    let size = req.size.as_deref().unwrap_or(DEFAULT_SIZE).to_string();
+    if !cfg.is_enabled(&size) {
+        return Err(OrchestratorError::UnsupportedSize {
+            size,
+            available: cfg.enabled_sizes.join(", "),
+        });
     }
 
     // 1. Wrap + count each text.
@@ -77,11 +81,25 @@ pub async fn dispatch(
         if long_idx.is_empty() {
             return Ok::<Vec<Vec<f32>>, OrchestratorError>(vec![]);
         }
+        // The long-document path runs llama.cpp on an f16 GGUF. We require a
+        // size-matched GGUF rather than falling back to another size — mixing a
+        // different model here would merge vectors of mismatched dimensionality
+        // (and precision) into one response.
+        let gguf = cfg.rust_gguf_for(&size).ok_or_else(|| {
+            let first = long_idx[0];
+            OrchestratorError::LongPathUnavailable {
+                size: size.clone(),
+                size_key: size.replace('.', "_"),
+                index: first,
+                tokens: counts[first],
+                threshold: cfg.swift_threshold,
+            }
+        })?;
         let max_tok = long_idx.iter().map(|i| counts[*i]).max().unwrap();
         let bucket =
             round_up(max_tok, cfg.rust_bucket_granularity).clamp(1024, cfg.model_max_tokens);
         let sub = sub_request(&req, &long_idx);
-        Ok(rust.run_one(bucket, &sub).await?.vectors)
+        Ok(rust.run_one(bucket, &size, gguf, &sub).await?.vectors)
     };
     let (shorts, longs) = tokio::try_join!(short_fut, long_fut)?;
 
@@ -104,7 +122,7 @@ pub async fn dispatch(
     Ok(EmbedResponse {
         vectors: out,
         dim,
-        model: "qwen3-embedding-0.6B".into(),
+        model: Config::label_for(&size),
     })
 }
 

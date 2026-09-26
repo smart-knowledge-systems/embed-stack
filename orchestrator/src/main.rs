@@ -39,10 +39,49 @@ async fn main() -> Result<()> {
         rust,
     });
 
-    let app = build_router(state);
+    let app = build_router(state.clone());
     let addr = format!("0.0.0.0:{}", cfg.orch_port);
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     info!(%addr, "listening");
-    axum::serve(listener, app).await?;
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await?;
+
+    // The runtime is still alive here, so we can tear the Swift child down
+    // explicitly (kill_on_drop never runs on a signal-driven exit). In-flight
+    // requests have already drained via graceful shutdown, so any ephemeral
+    // llama child has been reaped by RustBackend::run_one by now.
+    info!("shutdown signal received; stopping backends");
+    state.swift.shutdown().await;
     Ok(())
+}
+
+/// Resolve when the process receives SIGINT (Ctrl-C) or SIGTERM (docker stop).
+async fn shutdown_signal() {
+    use tokio::signal;
+
+    let ctrl_c = async {
+        let _ = signal::ctrl_c().await;
+    };
+
+    #[cfg(unix)]
+    let terminate = async {
+        match signal::unix::signal(signal::unix::SignalKind::terminate()) {
+            Ok(mut sig) => {
+                sig.recv().await;
+            }
+            Err(e) => {
+                tracing::error!(error=?e, "failed to install SIGTERM handler");
+                std::future::pending::<()>().await;
+            }
+        }
+    };
+
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+
+    tokio::select! {
+        _ = ctrl_c => {}
+        _ = terminate => {}
+    }
 }

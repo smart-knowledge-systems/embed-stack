@@ -98,13 +98,18 @@ fn resolve_model_path(size: ModelSize) -> Result<PathBuf> {
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    // Init tracing
+    // Init tracing. Default filter mutes llama.cpp/ggml chatter (which is
+    // routed through tracing below) at INFO; warnings and errors still flow.
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
+                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info,llama-cpp-2=warn")),
         )
         .init();
+
+    // Redirect llama.cpp + ggml native logging into `tracing` so it obeys the
+    // filter above instead of writing directly to stderr.
+    llama_cpp_2::send_logs_to_tracing(llama_cpp_2::LogOptions::default());
 
     // Parse config
     let port: u16 = env_or("EMBED_PORT", 8080);

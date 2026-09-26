@@ -18,8 +18,17 @@ pub enum OrchestratorError {
         limit: usize,
     },
 
-    #[error("only 0.6B is supported")]
-    UnsupportedSize,
+    #[error("unsupported size {size:?}; available: [{available}]")]
+    UnsupportedSize { size: String, available: String },
+
+    #[error("size {size:?} long-document path not configured; set RUST_MODEL_PATH_{size_key} to an f16 GGUF (text[{index}] is {tokens} tokens, over the {threshold}-token MLX limit)")]
+    LongPathUnavailable {
+        size: String,
+        size_key: String,
+        index: usize,
+        tokens: usize,
+        threshold: usize,
+    },
 
     #[error("tokenizer error: {0}")]
     Tokenizer(String),
@@ -37,9 +46,10 @@ pub enum OrchestratorError {
 impl IntoResponse for OrchestratorError {
     fn into_response(self) -> Response {
         let status = match &self {
-            Self::EmptyTexts | Self::TextTooLong { .. } | Self::UnsupportedSize => {
-                StatusCode::BAD_REQUEST
-            }
+            Self::EmptyTexts
+            | Self::TextTooLong { .. }
+            | Self::UnsupportedSize { .. }
+            | Self::LongPathUnavailable { .. } => StatusCode::BAD_REQUEST,
             Self::Tokenizer(_) | Self::Swift(_) | Self::Rust(_) | Self::Internal(_) => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }

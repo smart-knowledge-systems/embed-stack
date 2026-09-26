@@ -7,12 +7,12 @@
 #   4. mixed short + long     -> Swift in parallel with Rust
 #   5. > 32k tokens           -> HTTP 400
 #
-# Assumes the orchestrator is already listening on :8080.
+# Assumes the orchestrator is already listening on :9080.
 # Run scripts/run-orchestrator.sh in another terminal first.
 
 set -euo pipefail
 
-ORCH="${ORCH:-http://127.0.0.1:8080}"
+ORCH="${ORCH:-http://127.0.0.1:9080}"
 TEXT="${TEXT:-/tmp/pg84.txt}"
 GUTENBERG_URL="https://www.gutenberg.org/cache/epub/84/pg84.txt"
 
